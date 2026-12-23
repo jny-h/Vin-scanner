@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4a1525">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vin-scanner">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <title>Vin-Ekspert | Billede til grafisk analyse</title>
+  <style>
+    :root {
+      --wine-dark: #4a1525;
+      --wine-primary: #722f37;
+      --wine-light: #9e4b55;
+      --wine-soft: #f9f2f3;
+      --gold: #d4a017;
+      --bg: #f6f3f1;
+      --card-bg: #ffffff;
+      --text: #2c2627;
+      --muted: #6e6567;
+      --border: #e4dddf;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
+    .container { max-width: 760px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 20px; padding: 12px 0; }
+    header h1 { color: var(--wine-dark); font-size: 1.85rem; margin-bottom: 4px; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .card { background: var(--card-bg); border-radius: 14px; padding: 20px; box-shadow: 0 3px 14px rgba(0,0,0,0.05); border: 1px solid var(--border); margin-bottom: 18px; }
+    .upload-area { border: 2px dashed var(--wine-light); border-radius: 10px; padding: 22px; text-align: center; background-color: var(--wine-soft); margin-bottom: 16px; }
+    #previewContainer { display: none; margin-top: 14px; text-align: center; }
+    #previewImage { max-width: 100%; max-height: 260px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.14); }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; color: var(--wine-dark); font-size: 0.95rem; }
+    input[type="text"], input[type="password"], select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; background-color: #ffffff; color: var(--text); }
+    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { flex: 1; min-width: 160px; padding: 12px 18px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background-color: var(--wine-primary); color: #ffffff; }
+    .btn-secondary { background-color: #ece6e7; color: var(--wine-dark); }
+    .btn-small { flex: none; min-width: auto; padding: 8px 14px; font-size: 0.85rem; margin-top: 8px; }
+    details { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+    summary { cursor: pointer; font-weight: 600; color: var(--wine-dark); margin-bottom: 8px; }
+    #status { margin-top: 12px; font-weight: 600; text-align: center; color: var(--wine-primary); }
+    #resultCard { display: none; }
+    .wine-hero { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+    .wine-hero h2 { color: var(--wine-dark); font-size: 1.55rem; margin-bottom: 4px; }
+    .wine-subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 8px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .badge { background: var(--wine-soft); color: var(--wine-dark); border: 1px solid #e6d3d6; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+    .model-meta { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .section { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #efeaec; }
+    .section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .section-title { color: var(--wine-dark); font-size: 1.12rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .ratings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .rating-box { background: #faf8f7; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .rating-source { font-weight: 700; font-size: 0.9rem; color: var(--wine-dark); }
+    .rating-score-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .rating-number { font-size: 1.25rem; font-weight: 800; color: var(--wine-primary); }
+    .stars-outer { position: relative; display: inline-block; font-size: 1.15rem; line-height: 1; letter-spacing: 1px; color: #ddd6d8; }
+    .stars-inner { position: absolute; top: 0; left: 0; white-space: nowrap; overflow: hidden; color: var(--gold); }
+    .rating-note { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .taste-chart { display: flex; flex-direction: column; gap: 12px; background: #faf8f7; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .taste-row { display: grid; grid-template-columns: 78px 1fr 78px; align-items: center; gap: 10px; font-size: 0.88rem; }
+    .taste-label-left { text-align: right; color: var(--muted); font-weight: 600; }
+    .taste-label-right { text-align: left; color: var(--muted); font-weight: 600; }
+    .taste-track { position: relative; height: 10px; background: #e5dde0; border-radius: 999px; overflow: visible; }
+    .taste-fill { position: absolute; top: 0; left: 0; height: 100%; background: linear-gradient(90deg, var(--wine-light), var(--wine-primary)); border-radius: 999px; }
+    .taste-dot { position: absolute; top: 50%; width: 18px; height: 18px; background: var(--wine-dark); border: 3px solid #ffffff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 1px 4px rgba(0,0,0,0.28); }
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .info-tile { background: #faf8f7; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .info-tile .clean-list { margin-top: 2px; padding-left: 16px; }
+    .info-tile .clean-list li { font-size: 0.9rem; font-weight: 600; color: var(--wine-dark); margin-bottom: 2px; }
+    .info-tile-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
+    .info-tile-value { font-size: 0.95rem; font-weight: 700; color: var(--wine-dark); }
+    .clean-list { padding-left: 18px; margin-top: 4px; }
+    .clean-list li { margin-bottom: 4px; font-size: 0.94rem; }
+    .sub-heading { font-weight: 700; color: var(--wine-primary); font-size: 0.92rem; margin-top: 10px; margin-bottom: 4px; }
+    .body-text { font-size: 0.94rem; color: var(--text); }
+    .fallback-raw { background: #faf9f8; border: 1px solid var(--border); border-radius: 8px; padding: 14px; white-space: pre-wrap; font-size: 0.93rem; }
+    .sources-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .source-item { background: #faf8f7; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .sources-list a { color: var(--wine-primary); text-decoration: none; font-size: 0.9rem; font-weight: 600; word-break: break-word; }
+    .sources-list a:hover { text-decoration: underline; }
+    .class-infobox { margin-top: 12px; background: #faf8f7; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+    .class-infobox summary { cursor: pointer; font-weight: 600; color: var(--wine-dark); font-size: 0.92rem; margin-bottom: 0; list-style: none; display: flex; align-items: center; gap: 6px; }
+    .class-infobox summary::-webkit-details-marker { display: none; }
+    .class-infobox summary::before { content: '▸'; color: var(--wine-primary); font-size: 0.95rem; transition: transform 0.2s; }
+    .class-infobox[open] summary::before { transform: rotate(90deg); }
+    .class-infobox[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .class-tier { margin-bottom: 8px; font-size: 0.9rem; }
+    .class-tier:last-child { margin-bottom: 0; }
+    .class-tier strong { color: var(--wine-primary); }
+    .pwa-note { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🍷 Vin-scanner 🥂</h1>
+    <p>Tag et billede af etiketten eller vælg fra galleri, og få en grafisk vinanalyse</p>
+  </header>
+
+  <div class="card">
+    <div class="upload-area">
+      <div>📷 <strong>Tilføj billede af vinetiket</strong></div>
+      <div class="btn-row" style="margin-top: 12px;">
+        <button type="button" class="btn-secondary" id="galleryBtn">Åbn kamera / vælg fra galleri</button>
+      </div>
+      <input type="file" id="galleryInput" accept="image/*" style="position:fixed; left:-9999px; opacity:0; width:1px; height:1px;">
+      <div id="previewContainer">
+        <img id="previewImage" alt="Forhåndsvisning af vinetiket">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="vintageInput">Årgang (valgfrit)</label>
+      <input type="text" id="vintageInput" placeholder="Undlad hvis den fremgår af etiketten">
+      <div class="hint">Tilføjes til prompten, hvis årgangen ikke fremgår af billedet.</div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn-primary" id="analyzeBtn">Analyser vin med AI</button>
+      <button type="button" class="btn-secondary" id="copyPromptBtn">Kopiér kun prompt</button>
+    </div>
+
+    <div id="status"></div>
+
+    <details>
+      <summary>⚙️ Gemini API-nøgle &amp; model</summary>
+      <div class="form-group" style="margin-top: 10px;">
+        <label for="apiKeyInput">Gemini API-nøgle</label>
+        <input type="password" id="apiKeyInput" placeholder="Indsæt din API-nøgle fra Google AI Studio">
+        <div class="hint">Nøglen gemmes kun lokalt i din browser (localStorage).</div>
+      </div>
+
+      <div class="form-group">
+        <label for="modelSelect">Gemini-model</label>
+        <select id="modelSelect">
+          <option value="auto">Automatisk (anbefalet – finder en gyldig model til din nøgle)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+        <button type="button" class="btn-secondary btn-small" id="loadModelsBtn">Hent modeller fra min API-nøgle</button>
+        <div class="hint" id="modelStatus">Ved "Automatisk" vælges den bedste tilgængelige model til netop din API-nøgle.</div>
+      </div>
+      <div class="pwa-note" id="pwaStatus">PWA-status: Registrerer Service Worker...</div>
+    </details>
+  </div>
+
+  <div class="card" id="resultCard">
+    <div id="resultContent"></div>
+  </div>
+</div>
+
+<script>
+  const pwaStatusEl = document.getElementById('pwaStatus');
+  if ('serviceWorker' in navigator && (window.isSecureContext || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => { pwaStatusEl.textContent = 'PWA-status: Klar til installation (Service Worker aktiv).'; })
+        .catch((err) => { pwaStatusEl.textContent = 'PWA-status: Kunne ikke registrere Service Worker (' + err.message + ').'; });
+    });
+  } else {
+    pwaStatusEl.textContent = 'PWA-status: Kræver HTTPS-hosting (fx GitHub Pages eller Vercel) for installation.';
+  }
+
+  const galleryBtn = document.getElementById('galleryBtn');
+  const galleryInput = document.getElementById('galleryInput');
+  const previewContainer = document.getElementById('previewContainer');
+  const previewImage = document.getElementById('previewImage');
+  const vintageInput = document.getElementById('vintageInput');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const modelSelect = document.getElementById('modelSelect');
+  const loadModelsBtn = document.getElementById('loadModelsBtn');
+  const modelStatus = document.getElementById('modelStatus');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const copyPromptBtn = document.getElementById('copyPromptBtn');
+  const statusEl = document.getElementById('status');
+  const resultCard = document.getElementById('resultCard');
+  const resultContent = document.getElementById('resultContent');
+
+  let selectedFileBase64 = null;
+  let selectedMimeType = null;
+
+  const PREFERRED_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash'
+  ];
+
+  const COUNTRY_CLASSIFICATIONS = {
+    'Italien': {
+      title: 'Italiensk vinklassificering',
+      tiers: [
+        { level: 'DOCG (Denominazione di Origine Controllata e Garantita)', desc: 'Højeste italienske kvalitetsniveau med strenge regler for oprindelse, druesorter, udbytte og lagring. Hver årgang smagsprøves af et panel, før flaskerne får et officielt nummereret bånd.' },
+        { level: 'DOC (Denominazione di Origine Controllata)', desc: 'Beskyttet oprindelsesbetegnelse med fastsatte regler for geografisk område, tilladte druer og produktionsmetoder (svarer omtrent til fransk AOP/AOC).' },
+        { level: 'IGT (Indicazione Geografica Tipica)', desc: 'Regional vin med større frihed i druevalg og stil end DOC/DOCG. Bruges bl.a. til mange kendte "Supertoscanere".' },
+        { level: 'Vino / Vino da Tavola', desc: 'Grundlæggende bordvin uden krav om geografisk oprindelse eller specifikke årgangs-/drueangivelser.' }
+      ]
+    },
+    'Tyskland': {
+      title: 'Tysk vinklassificering (Prädikat & VDP)',
+      tiers: [
+        { level: 'Deutscher Wein', desc: 'Enkel bordvin uden geografisk beskyttelse.' },
+        { level: 'Landwein', desc: 'Regional vin med geografisk oprindelse og lette kvalitetskrav.' },
+        { level: 'Qualitätswein (QbA)', desc: 'Kvalitetsvin fra en af de 13 officielle vinregioner (Anbaugebiete). Chaptalisering (tilsætning af sukker før gæring) er tilladt.' },
+        { level: 'Prädikatswein', desc: 'Højeste lovpligtige kategori inddelt efter druernes mostvægt (modenhed) ved høst: Kabinett, Spätlese, Auslese, Beerenauslese, Eiswein og Trockenbeerenauslese.' },
+        { level: 'VDP-klassificering (privat)', desc: 'Anerkendt kvalitetsforbund inddelt i fire niveauer: Gutswein, Ortswein, Erste Lage og Grosse Lage (GG / Grosses Gewächs for tørre topvine).' }
+      ]
+    },
+    'Østrig': {
+      title: 'Østrigsk vinklassificering',
+      tiers: [
+        { level: 'Wein', desc: 'Enkel vin uden geografisk oprindelse.' },
+        { level: 'Landwein', desc: 'Regional vin fra en af de tre store vinregioner (Weinland, Steirerland, Bergland).' },
+        { level: 'Qualitätswein', desc: 'Kvalitetsvin fra et specifikt vindistrikt, som skal bestå både kemisk analyse og blindsmagning for at få det rød-hvid-røde banderole på kapslen.' },
+        { level: 'DAC (Districtus Austriae Controllatus)', desc: 'Oprindelsestypisk kvalitetsvin, der fremhæver den klassiske smagsprofil og de typiske druer for et bestemt område.' },
+        { level: 'Prädikatswein', desc: 'Sødere eller sent høstede kvalitetsvine inddelt efter modenhed (fra Spätlese og Auslese til Eiswein, Strohwein og Trockenbeerenauslese).' }
+      ]
+    },
+    'Frankrig': {
+      title: 'Fransk vinklassificering',
+      tiers: [
+        { level: 'AOP / AOC (Appellation d’Origine Protégée / Contrôlée)', desc: 'Højeste officielle niveau med strenge regler for terroir, druesorter, dyrkning, udbytte og vinfremstilling. Omfatter bl.a. Grand Cru og Premier Cru i flere regioner.' },
+        { level: 'IGP (Indication Géographique Protégée)', desc: 'Regional vin (tidligere Vin de Pays) med større frihed i druevalg og metoder end AOP, men med krav om oprindelse fra et bestemt område.' },
+        { level: 'Vin de France', desc: 'Grundlæggende kategori uden geografisk begrænsning. Må dog angive druesort og årgang på etiketten.' }
+      ]
+    },
+    'Spanien': {
+      title: 'Spansk vinklassificering',
+      tiers: [
+        { level: 'Vino de Pago (VP)', desc: 'Højeste niveau for enkeltmarker med enestående terroir og eget, strengt regelsæt.' },
+        { level: 'DOCa / DOQ (Denominación de Origen Calificada)', desc: 'Øverste regionale kvalitetsniveau med skærpede krav (tildelt bl.a. Rioja og Priorat).' },
+        { level: 'DO (Denominación de Origen)', desc: 'Beskyttet oprindelsesbetegnelse styret af lokale råd (Consejo Regulador).' },
+        { level: 'VT (Vino de la Tierra)', desc: 'Regional vin svarende til IGP med mere fleksible regler.' },
+        { level: 'Lagringskategorier', desc: 'Joven/Roble (ung eller let fadlagret), Crianza, Reserva og Gran Reserva (angiver minimumskrav til samlet lagring på fad og flaske).' }
+      ]
+    },
+    'Portugal': {
+      title: 'Portugisisk vinklassificering',
+      tiers: [
+        { level: 'DOP / DOC (Denominação de Origem Protegida / Controlada)', desc: 'Højeste niveau for vin fra afgrænsede, traditionelle regioner med strenge regler for druesorter, udbytte og lagring.' },
+        { level: 'IGP / Vinho Regional', desc: 'Regional vin med større frihed til at anvende internationale druer og moderne vinfremstilling.' },
+        { level: 'Vinho', desc: 'Enkel bordvin uden krav om geografisk betegnelse.' },
+        { level: 'Almindelige modningsbetegnelser', desc: 'Reserva (højere alkohol og/eller lagring), Garrafeira (ekstra lang lagring på fad og flaske) og Colheita (vin fra én enkelt årgang).' }
+      ]
+    },
+    'Chile': {
+      title: 'Chilensk vinklassificering',
+      tiers: [
+        { level: 'DO (Denominación de Origen)', desc: 'Geografisk oprindelsessystem inddelt i store regioner (fx Central Valley), underregioner, zoner og områder. Minimum 75% af druerne skal stamme fra det angivne område (85% for eksport til EU).' },
+        { level: 'Klimatiske tillægsbetegnelser', desc: 'Costa (kystnær, køligere), Entre Cordilleras (mellem bjergkæderne) og Andes (højere beliggende, køligere nætter).' },
+        { level: 'Alders-/kvalitetsbetegnelser', desc: 'Reserva, Gran Reserva og Reserva Especial er ikke strengt lovregulerede i Chile (dog findes krav til minimum 12% alkohol og let fadpræg for Reserva), men bruges af producenterne til at markere stigende kvalitet.' }
+      ]
+    },
+    'USA': {
+      title: 'Amerikansk vinklassificering (AVA)',
+      tiers: [
+        { level: 'AVA (American Viticultural Area)', desc: 'Officielt afgrænset vindyrkningsområde baseret på klima, jordbund og topografi (fx Napa Valley, Sonoma Coast). Minimum 85% af druerne skal komme fra den angivne AVA.' },
+        { level: 'Stats- og County-oprindelse', desc: 'Hvis en stat (fx California) angives, skal mindst 75% (i Californien 100%) af druerne være derfra. For et county kræves minimum 75%.' },
+        { level: 'Enkeltmark (Single Vineyard)', desc: 'Kræver at mindst 95% af druerne stammer fra den navngivne vinmark.' },
+        { level: 'Estate Bottled', desc: 'Producenten skal eje eller kontrollere 100% af vinmarkerne i samme AVA, hvor vinen også gæres og aftappes.' }
+      ]
+    }
+  };
+
+  function resolveCountryKey(data) {
+    const hay = [data.country, data.regionShort].filter(Boolean).join(' ').toLowerCase();
+    const checks = [
+      ['Italien', /italien|italy|toscana|piemonte|veneto|sicilien|puglia|chianti|barolo|valpolicella|brunello/],
+      ['Tyskland', /tyskland|germany|deutschland|mosel|rheingau|rheinhessen|pfalz|baden|franken|nahe|ahr/],
+      ['Østrig', /østrig|austria|österreich|wachau|kamptal|kremstal|burgenland|steiermark|wien/],
+      ['Frankrig', /frankrig|france|bordeaux|bourgogne|burgundy|chablis|champagne|loire|rhône|rhone|alsace|languedoc|provence|beaujolais/],
+      ['Spanien', /spanien|spain|españa|rioja|ribera del duero|priorat|cava|jerez|sherry|rueda|rías baixas|galicien/],
+      ['Portugal', /portugal|douro|portvin|alentejo|dão|bairrada|vinho verde|madeira/],
+      ['Chile', /chile|maipo|colchagua|casablanca|aconcagua|maule|central valley|leyda/],
+      ['USA', / usa |united states|forenede stater|california|californien|napa|sonoma|oregon|willamette|washington|paso robles/]
+    ];
+    for (const [key, rx] of checks) {
+      if (rx.test(hay)) return key;
+    }
+    return null;
+  }
+
+  function renderClassificationInfobox(data) {
+    const key = resolveCountryKey(data);
+    if (key && COUNTRY_CLASSIFICATIONS[key]) {
+      const info = COUNTRY_CLASSIFICATIONS[key];
+      const tiersHtml = info.tiers.map(t => `<div class="class-tier"><strong>${escapeHtml(t.level)}:</strong> ${escapeHtml(t.desc)}</div>`).join('');
+      return `<details class="class-infobox"><summary>Læs om ${escapeHtml(info.title.toLowerCase())}</summary>${tiersHtml}</details>`;
+    }
+    if (Array.isArray(data.classificationDetails) && data.classificationDetails.length) {
+      const label = data.country ? `Læs om klassificering i ${escapeHtml(data.country)}` : 'Læs mere om klassificering';
+      const tiersHtml = data.classificationDetails.map(t => `<div class="class-tier"><strong>${escapeHtml(t.level || 'Niveau')}:</strong> ${escapeHtml(t.desc || '')}</div>`).join('');
+      return `<details class="class-infobox"><summary>${label}</summary>${tiersHtml}</details>`;
+    }
+    return '';
+  }
+
+  const savedKey = localStorage.getItem('gemini_wine_api_key');
+  if (savedKey) apiKeyInput.value = savedKey;
+
+  const savedModel = localStorage.getItem('gemini_wine_model');
+  if (savedModel) {
+    ensureOption(savedModel);
+    modelSelect.value = savedModel;
+  }
+
+  apiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_wine_api_key', apiKeyInput.value.trim()));
+  modelSelect.addEventListener('change', () => localStorage.setItem('gemini_wine_model', modelSelect.value));
+
+  function ensureOption(modelName) {
+    if (!modelName) return;
+    const exists = Array.from(modelSelect.options).some(opt => opt.value === modelName);
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = modelName;
+      opt.textContent = modelName;
+      modelSelect.appendChild(opt);
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  galleryBtn.addEventListener('click', () => galleryInput.click());
+
+  galleryInput.addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    selectedMimeType = file.type || 'image/jpeg';
+    statusEl.textContent = '⏳ Indlæser billede...';
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = String(e.target.result || '');
+      const base64Part = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+      if (!base64Part) { statusEl.textContent = '❌ Kunne ikke læse billeddata.'; return; }
+      previewImage.src = dataUrl;
+      previewContainer.style.display = 'block';
+      selectedFileBase64 = base64Part;
+      statusEl.textContent = '';
+    };
+    reader.onerror = () => { statusEl.textContent = '❌ Fejl ved læsning af billede.'; };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  });
+
+  function buildJsonPrompt() {
+    const vintage = vintageInput.value.trim();
+    const vintageText = vintage ? `
+Angivet årgang: ${vintage}.` : '';
+    return `Du er en ekspert på vinområdet og svarer på dansk til en vin-entusiast.
+Analyser vinetiketten på billedet. Du må ikke opdigte fakta – skriv null eller "Ikke fundet", hvis du ikke er sikker.${vintageText}
+
+Returnér KUN validt JSON (ingen markdown-blokke, ingen ekstra tekst) med præcis denne struktur:
+{
+  "name": "Vinens fulde navn",
+  "producer": "Producent / vinhus",
+  "vintage": "Årgang (fx 2022 eller NV)",
+  "regionShort": "Land, region og evt. appellation",
+  "grapes": ["Drue 1", "Drue 2"],
+  "summary": "Kort, præcis beskrivelse af vinen (2-3 sætninger) inkl. aroma og særlige kendetegn som lagring.",
+  "ratings": [{"source": "Vivino", "score": null, "scale": 5, "note": "Brug Google-opslag"}],
+  "tasteProfile": {"body": 75, "sweetness": 15, "tannin": 65, "acidity": 60},
+  "tasteNotes": {"aroma": "", "palate": "", "special": ""},
+  "serving": {"drinkingWindow": "", "cellaring": "", "temperature": "", "decanting": "", "glass": "", "foodPairing": []},
+  "otherNotes": "",
+  "regionInfo": {"climate": "", "terroir": "", "characteristics": "", "tradition": ""},
+  "country": "Landets navn på dansk (fx Italien, Frankrig, Spanien, Tyskland, Østrig, Portugal, Chile, USA, Australien osv.)",
+  "classification": [],
+  "classificationDetails": [{"level": "Klassificeringens navn", "desc": "Kort beskrivelse (udfyldes især for øvrige lande uden for Italien, Tyskland, Østrig, Frankrig, Spanien, Portugal, Chile og USA)"}],
+  "topWines": [],
+  "topWineries": [],
+  "mostPlantedGrapes": [],
+  "vintages": {"good": "", "challenging": ""}
+}`;
+  }
+
+  function buildCopyPrompt() {
+    const vintage = vintageInput.value.trim();
+    return `Analysér vinetiketten på billedet på dansk med vurderinger, smagsprofil, servering og madparring.${vintage ? `
+Det er årgang ${vintage}.` : ''}`;
+  }
+
+  function renderStarRating(score, scale) {
+    if (score === null || score === undefined || isNaN(Number(score))) return '<span class="rating-note">Ingen rating fundet</span>';
+    const maxScale = Number(scale) || 5;
+    const normalized5 = Math.max(0, Math.min(5, (Number(score) / maxScale) * 5));
+    const pct = (normalized5 / 5) * 100;
+    const displayScore = maxScale === 100 ? `${Math.round(Number(score))}/100` : `${Number(score).toFixed(1).replace('.', ',')}/${maxScale}`;
+    return `<div class="rating-score-row"><span class="rating-number">${escapeHtml(displayScore)}</span><div class="stars-outer">★★★★★<div class="stars-inner" style="width:${pct.toFixed(1)}%">★★★★★</div></div></div>`;
+  }
+
+  function renderTasteBar(leftLabel, rightLabel, value) {
+    if (value === null || value === undefined || isNaN(Number(value))) return '';
+    const clamped = Math.max(0, Math.min(100, Number(value)));
+    return `<div class="taste-row"><span class="taste-label-left">${escapeHtml(leftLabel)}</span><div class="taste-track"><div class="taste-fill" style="width:${clamped}%"></div><div class="taste-dot" style="left:${clamped}%"></div></div><span class="taste-label-right">${escapeHtml(rightLabel)}</span></div>`;
+  }
+
+  function buildGoogleLink(data) {
+    const query = [data.producer, data.name, data.vintage].filter(Boolean).join(' ').trim();
+    if (!query) return null;
+    return { title: `Google-opslag: ${query}`, uri: `https://www.google.com/search?q=${encodeURIComponent(query + ' vin anmeldelse vivino')}` };
+  }
+
+  function renderWineReport(data, usedModel) {
+    const grapesHtml = Array.isArray(data.grapes) ? data.grapes.map(g => `<span class="badge">🍇 ${escapeHtml(g)}</span>`).join('') : '';
+    const vintageBadge = data.vintage ? `<span class="badge">📅 ${escapeHtml(data.vintage)}</span>` : '';
+    const tp = data.tasteProfile || {};
+    const tasteBars = [renderTasteBar('Lav syre', 'Høj syre', tp.acidity), renderTasteBar('Tør', 'Sød', tp.sweetness), renderTasteBar('Blød', 'Tannisk', tp.tannin), renderTasteBar('Let', 'Kraftig', tp.body)].filter(Boolean).join('');
+    const srv = data.serving || {};
+    const foodList = Array.isArray(srv.foodPairing) && srv.foodPairing.length ? `<ul class="clean-list">${srv.foodPairing.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>` : '';
+    const listBlock = (items) => Array.isArray(items) && items.length ? `<ul class="clean-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : '<p class="body-text">Ikke oplyst.</p>';
+    const reg = data.regionInfo || {};
+    const tn = data.tasteNotes || {};
+    const vin = data.vintages || {};
+    const googleLink = buildGoogleLink(data);
+
+    resultContent.innerHTML = `
+      <div class="wine-hero">
+        <h2>${escapeHtml(data.name || 'Vinanalyse')}</h2>
+        <div class="wine-subtitle">${escapeHtml([data.producer, data.regionShort].filter(Boolean).join(' · '))}</div>
+        <div class="badge-row">${vintageBadge}${grapesHtml}</div>
+        <div class="model-meta">Analyseret med model: ${escapeHtml(usedModel)}</div>
+      </div>
+      ${tasteBars ? `<div class="section"><div class="section-title">📊 Smagsprofil</div><div class="taste-chart">${tasteBars}</div>${tn.aroma ? `<p class="body-text" style="margin-top:10px;"><strong>Aroma:</strong> ${escapeHtml(tn.aroma)}</p>` : ''}${tn.palate ? `<p class="body-text" style="margin-top:4px;"><strong>Smag:</strong> ${escapeHtml(tn.palate)}</p>` : ''}${tn.special ? `<p class="body-text" style="margin-top:4px;"><strong>Kendetegn &amp; lagring:</strong> ${escapeHtml(tn.special)}</p>` : ''}</div>` : ''}
+      ${data.summary ? `<div class="section"><div class="section-title">🍷 Beskrivelse</div><p class="body-text">${escapeHtml(data.summary)}</p>${data.otherNotes ? `<p class="body-text" style="margin-top:8px;"><strong>Andre oplysninger:</strong> ${escapeHtml(data.otherNotes)}</p>` : ''}</div>` : ''}
+      <div class="section">
+        <div class="section-title">🕰️ Servering &amp; opbevaring</div>
+        <div class="info-grid">
+          <div class="info-tile"><div class="info-tile-label">Drikkevindue</div><div class="info-tile-value">${escapeHtml(srv.drinkingWindow || 'Ikke oplyst')}</div></div>
+          <div class="info-tile"><div class="info-tile-label">Lagringspotentiale</div><div class="info-tile-value">${escapeHtml(srv.cellaring || 'Ikke oplyst')}</div></div>
+          <div class="info-tile"><div class="info-tile-label">Temperatur</div><div class="info-tile-value">${escapeHtml(srv.temperature || 'Ikke oplyst')}</div></div>
+          <div class="info-tile"><div class="info-tile-label">Dekantering</div><div class="info-tile-value">${escapeHtml(srv.decanting || 'Ikke oplyst')}</div></div>
+          <div class="info-tile"><div class="info-tile-label">Glastype</div><div class="info-tile-value">${escapeHtml(srv.glass || 'Ikke oplyst')}</div></div>
+          ${foodList ? `<div class="info-tile"><div class="info-tile-label">Madparring</div>${foodList}</div>` : ''}
+        </div>
+      </div>
+      <div class="section"><div class="section-title">🗺️ Region &amp; terroir</div>${reg.climate ? `<p class="body-text"><strong>Klima:</strong> ${escapeHtml(reg.climate)}</p>` : ''}${reg.terroir ? `<p class="body-text" style="margin-top:6px;"><strong>Topografi &amp; terroir:</strong> ${escapeHtml(reg.terroir)}</p>` : ''}${reg.characteristics ? `<p class="body-text" style="margin-top:6px;"><strong>Kendetegn:</strong> ${escapeHtml(reg.characteristics)}</p>` : ''}${reg.tradition ? `<p class="body-text" style="margin-top:6px;"><strong>Tradition:</strong> ${escapeHtml(reg.tradition)}</p>` : ''}</div>
+      <div class="section"><div class="section-title">🏅 Klassificering</div>${listBlock(data.classification)}${renderClassificationInfobox(data)}</div>
+      <div class="section"><div class="section-title">🏆 Topvine, vingårde &amp; druer i regionen</div><div class="sub-heading">Bedste vine af samme type</div>${listBlock(data.topWines)}<div class="sub-heading">Kendte vingårde</div>${listBlock(data.topWineries)}<div class="sub-heading">Mest plantede druer</div>${listBlock(data.mostPlantedGrapes)}</div>
+      <div class="section"><div class="section-title">🌦️ Årgange</div>${vin.good ? `<p class="body-text"><strong>Gode årgange:</strong> ${escapeHtml(vin.good)}</p>` : ''}${vin.challenging ? `<p class="body-text" style="margin-top:6px;"><strong>Udfordrende årgange:</strong> ${escapeHtml(vin.challenging)}</p>` : ''}</div>
+      ${googleLink ? `<div class="section"><div class="section-title">🔗 Opslag</div><div class="sources-list"><div class="source-item"><a href="${escapeHtml(googleLink.uri)}" target="_blank" rel="noopener noreferrer">${escapeHtml(googleLink.title)}</a></div></div></div>` : ''}
+    `;
+  }
+
+  async function fetchAvailableModels(apiKey) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'Kunne ikke hente modelliste fra API');
+    return (data.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, '')).filter(name => name.startsWith('gemini-'));
+  }
+
+  loadModelsBtn.addEventListener('click', async () => {
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) { alert('Indsæt først din Gemini API-nøgle.'); return; }
+    loadModelsBtn.disabled = true;
+    modelStatus.textContent = '⏳ Henter tilgængelige modeller...';
+    try {
+      const models = await fetchAvailableModels(apiKey);
+      modelSelect.innerHTML = '<option value="auto">Automatisk (anbefalet)</option>';
+      models.forEach(name => { const opt = document.createElement('option'); opt.value = name; opt.textContent = name; modelSelect.appendChild(opt); });
+      modelStatus.textContent = `✅ Fandt ${models.length} kompatible modeller.`;
+    } catch (err) { modelStatus.textContent = '❌ ' + err.message; } finally { loadModelsBtn.disabled = false; }
+  });
+
+  async function callGenerateContentWithoutGrounding(apiKey, modelName) {
+    const cleanModel = modelName.replace(/^models\//, '');
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: buildJsonPrompt() }, { inline_data: { mime_type: selectedMimeType, data: selectedFileBase64 } }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) { const err = new Error(`[${cleanModel}] ${data.error?.message || response.status}`); err.status = response.status; throw err; }
+    return { text: (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join(''), model: cleanModel };
+  }
+
+  copyPromptBtn.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(buildCopyPrompt());
+    statusEl.textContent = '✅ Prompt kopieret!';
+    setTimeout(() => { statusEl.textContent = ''; }, 3000);
+  });
+
+  analyzeBtn.addEventListener('click', async () => {
+    const apiKey = apiKeyInput.value.trim();
+    if (!apiKey) { alert('Indsæt venligst din Gemini API-nøgle under "Indstillinger".'); return; }
+    if (!selectedFileBase64) { alert('Tag eller vælg venligst et billede først.'); return; }
+    localStorage.setItem('gemini_wine_api_key', apiKey);
+    analyzeBtn.disabled = true;
+    statusEl.textContent = '⏳ Analyserer vinen...';
+    resultCard.style.display = 'none';
+    try {
+      const candidates = [modelSelect.value !== 'auto' ? modelSelect.value : null, ...PREFERRED_MODELS].filter(Boolean);
+      let result = null, lastError = null;
+      for (const model of [...new Set(candidates)]) {
+        try { result = await callGenerateContentWithoutGrounding(apiKey, model); break; }
+        catch (err) { lastError = err; if (![404].includes(err.status) && !/no longer available|not found|deprecated/i.test(err.message)) throw err; }
+      }
+      if (!result) throw lastError || new Error('Ingen aktiv Gemini-model fundet.');
+      try { renderWineReport(JSON.parse(result.text.trim().replace(/^```json\s*/i, '').replace(/\s*```$/, '')), result.model); }
+      catch { resultContent.innerHTML = `<div class="fallback-raw">${escapeHtml(result.text)}</div>`; }
+      resultCard.style.display = 'block';
+      statusEl.textContent = '✅ Færdig!';
+    } catch (err) {
+      const msg = String(err.message || '');
+      if (!vintageInput.value.trim() && /quota|rate limit|resource_exhausted|billing|forbrugsgrænse/i.test(msg)) {
+        statusEl.textContent = '❌ Der kunne ikke foretages opslag pga. manglende årgang (angiv evt. årstal i feltet "Årgang").';
+      } else { statusEl.textContent = '❌ Fejl: ' + msg; }
+    } finally { analyzeBtn.disabled = false; }
+  });
+</script>
+</body>
+</html>
