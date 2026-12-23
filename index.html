@@ -381,12 +381,15 @@ const PREFERRED_MODELS = [
     event.target.value = '';
   });
 
-  function buildJsonPrompt() {
-    const vintage = vintageInput.value.trim();
-    const vintageText = vintage ? `
-Angivet årgang: ${vintage}.` : '';
-    return `Du er en ekspert på vinområdet og svarer på dansk til en vin-entusiast.
-Analyser vinetiketten på billedet. Du må ikke opdigte fakta – skriv null eller "Ikke fundet", hvis du ikke er sikker.${vintageText}
+function buildJsonPrompt() {
+  const vintage = vintageInput.value.trim();
+  const vintageText = vintage ? `\nAngivet årgang: ${vintage}.` : '';
+  return `Du er en ekspert på vinområdet og svarer på dansk til en vin-entusiast.
+Analyser vinetiketten på billedet.${vintageText}
+
+Vigtige regler for udfyldning:
+1. Specifikke flaskefakta ("name", "producer", "vintage", "ratings"): Du må IKKE opdigte fakta. Skriv null eller "Ikke fundet", hvis du ikke er sikker på den konkrete flaske eller rating.
+2. Generel vinviden ("summary", "tasteProfile", "tasteNotes", "serving", "regionInfo", "classification", "classificationDetails", "topWines", "topWineries", "mostPlantedGrapes", "vintages"): Udfyld ALLE disse felter så fyldigt som muligt ud fra din viden om druesorten, regionen, appellationen og vinstilen – også selvom du ikke kender den præcise årgang. Efterlad dem ikke tomme.
 
 Returnér KUN validt JSON (ingen markdown-blokke, ingen ekstra tekst) med præcis denne struktur:
 {
@@ -398,19 +401,19 @@ Returnér KUN validt JSON (ingen markdown-blokke, ingen ekstra tekst) med præci
   "summary": "Kort, præcis beskrivelse af vinen (2-3 sætninger) inkl. aroma og særlige kendetegn som lagring.",
   "ratings": [{"source": "Vivino", "score": null, "scale": 5, "note": "Brug Google-opslag"}],
   "tasteProfile": {"body": 75, "sweetness": 15, "tannin": 65, "acidity": 60},
-  "tasteNotes": {"aroma": "", "palate": "", "special": ""},
-  "serving": {"drinkingWindow": "", "cellaring": "", "temperature": "", "decanting": "", "glass": "", "foodPairing": []},
+  "tasteNotes": {"aroma": "Typiske duftnoter", "palate": "Typiske smagsnoter", "special": "Kendetegn og lagring"},
+  "serving": {"drinkingWindow": "", "cellaring": "", "temperature": "", "decanting": "", "glass": "", "foodPairing": ["Ret 1", "Ret 2", "Ret 3"]},
   "otherNotes": "",
   "regionInfo": {"climate": "", "terroir": "", "characteristics": "", "tradition": ""},
   "country": "Landets navn på dansk (fx Italien, Frankrig, Spanien, Tyskland, Østrig, Portugal, Chile, USA, Australien osv.)",
   "classification": [],
   "classificationDetails": [{"level": "Klassificeringens navn", "desc": "Kort beskrivelse (udfyldes især for øvrige lande uden for Italien, Tyskland, Østrig, Frankrig, Spanien, Portugal, Chile og USA)"}],
-  "topWines": [],
-  "topWineries": [],
-  "mostPlantedGrapes": [],
+  "topWines": ["Vin 1", "Vin 2", "Vin 3"],
+  "topWineries": ["Vingård 1", "Vingård 2", "Vingård 3"],
+  "mostPlantedGrapes": ["Drue 1", "Drue 2", "Drue 3"],
   "vintages": {"good": "", "challenging": ""}
 }`;
-  }
+}
 
   function buildCopyPrompt() {
     const vintage = vintageInput.value.trim();
