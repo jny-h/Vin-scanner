@@ -152,13 +152,14 @@
 
       <div class="form-group">
         <label for="modelSelect">Gemini-model</label>
-        <select id="modelSelect">
-          <option value="auto">Automatisk (anbefalet – finder en gyldig model til din nøgle)</option>
-          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-        </select>
+      <select id="modelSelect">
+  <option value="auto">Automatisk (anbefalet – finder en gyldig model til din nøgle)</option>
+  <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+  <option value="gemini-helium">gemini-helium</option>
+  <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+  <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+</select>
         <button type="button" class="btn-secondary btn-small" id="loadModelsBtn">Hent modeller fra min API-nøgle</button>
         <div class="hint" id="modelStatus">Ved "Automatisk" vælges den bedste tilgængelige model til netop din API-nøgle.</div>
       </div>
@@ -208,13 +209,14 @@
   let selectedFileBase64 = null;
   let selectedMimeType = null;
 
-  const PREFERRED_MODELS = [
-    'gemini-2.5-flash',
-    'gemini-2.5-pro',
-    'gemini-2.5-flash-lite',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash'
-  ];
+const PREFERRED_MODELS = [
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-helium',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash'
+];
 
   const COUNTRY_CLASSIFICATIONS = {
     'Italien': {
